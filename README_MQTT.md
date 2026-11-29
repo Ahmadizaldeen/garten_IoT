@@ -1,15 +1,15 @@
 # MQTT-Broker und Matrix einrichten
 
 Diese Anleitung beschreibt Mosquitto auf einem Linux-PC sowie die Verbindung
-der Android- oder Linux-App und des Browser-Dashboards. Die App empfängt die
-Arduino-Daten per Bluetooth und veröffentlicht sie beim Broker:
+von Gateway, Client-Apps und Browser-Dashboard:
 
 ```text
-Arduino/HC-06 --Bluetooth--> App --MQTT/TCP--> Mosquitto --WebSockets--> MQTT Matrix
+Arduino/HC-06 --Bluetooth--> Linux-Gateway --MQTT/TCP--> Mosquitto --WebSockets--> MQTT Matrix
 ```
 
-Die Matrix verbindet sich nicht direkt mit dem HC-06 und schaltet die Pumpe
-nicht. Sie zeigt die vom Arduino über die App gemeldeten Werte an.
+Die Matrix und Client-Apps verbinden sich nicht direkt mit dem HC-06. Der
+Linux-Gatewaydienst übernimmt Bluetooth und MQTT-Datenweiterleitung.
+Installation und Betrieb: [README_Gateway.md](README_Gateway.md).
 Nachrichtenformate und Topics stehen in [README_Protokolle.md](README_Protokolle.md).
 
 ## 1. Broker auf Linux installieren und prüfen
@@ -41,7 +41,7 @@ Diagnoseausgaben weitergibst.
 
 | Verbindung | Üblicher Port | Protokoll |
 | --- | ---: | --- |
-| Android- oder Linux-App zum Broker | 1883 | MQTT über TCP |
+| Linux-Gateway und Client-Apps zum Broker | 1883 | MQTT über TCP |
 | Matrix im Browser zum Broker | 9001 | MQTT über WebSockets |
 
 Für Android muss Port 1883 auf einer vom Handy erreichbaren Adresse lauschen.
@@ -72,11 +72,15 @@ Matrix `ws://<PC-IP>:9001` verwenden.
 
 Die Listener-Beispiele ersetzen **nicht** die Authentifizierung: Bestehende
 Benutzer-, Passwort- und ACL-Einstellungen beibehalten und bei
-`per_listener_settings` für jeden Listener entsprechend prüfen. Die App
-benötigt Schreibrechte auf `garten/pumpe/telemetry` und `garten/pumpe/status`,
-die Matrix Leserechte auf diese Topics. Nur wenn der Broker anonyme
-Verbindungen ausdrücklich erlaubt, können Benutzername und Passwort leer
-bleiben. Nach Änderungen den Dienst neu starten und das Ergebnis prüfen:
+`per_listener_settings` für jeden Listener entsprechend prüfen. Der
+Gateway-Benutzer benötigt Leserechte auf `garten/pumpe/cmd/set` sowie
+Schreibrechte auf `garten/pumpe/telemetry`, `garten/pumpe/status`,
+`garten/pumpe/availability` und `garten/pumpe/gateway/bluetooth`.
+Client-Apps dürfen `garten/pumpe/cmd/set` veröffentlichen und die Status-,
+Telemetry- und Availability-Topics lesen. Die Matrix braucht Leserechte auf
+die angezeigten Topics. Nur wenn der Broker anonyme Verbindungen ausdrücklich
+erlaubt, können Benutzername und Passwort leer bleiben. Nach Änderungen den
+Dienst neu starten und das Ergebnis prüfen:
 
 ```shell
 sudo systemctl restart mosquitto
@@ -86,15 +90,21 @@ sudo journalctl -u mosquitto -n 50 --no-pager
 
 Bei aktiver Firewall muss TCP-Port 1883 für das lokale Netzwerk erreichbar
 sein; Port 9001 nur, wenn der Browser auf einem anderen Gerät läuft. Keine
-Ports ungeschützt ins Internet freigeben. Die App verwendet derzeit
-unverschlüsseltes MQTT/TCP; auch `ws://` ist unverschlüsselt. Diese
-Konfiguration nur in einem vertrauenswürdigen Netzwerk nutzen. `wss://` kann
+Ports ungeschützt ins Internet freigeben. MQTT/TCP und `ws://` sind
+unverschlüsselt. Diese Konfiguration nur in einem vertrauenswürdigen Netzwerk nutzen. `wss://` kann
 für die Matrix am Broker eingerichtet werden; MQTT über TLS ist in der
 aktuellen App nicht konfigurierbar.
 
-## 3. App mit dem Broker verbinden
+## 3. Gateway und Client verbinden
 
-1. Das App-Gerät und den Broker-PC in dasselbe erreichbare Netzwerk bringen.
+Der Gatewaydienst und Broker laufen auf demselben Linux-Rechner und verwenden
+standardmäßig `127.0.0.1:1883`. Zum Installieren des Dienstes siehe
+[README_Gateway.md](README_Gateway.md).
+
+Client-Gerät und Broker müssen über dasselbe lokale Netzwerk oder ein VPN
+erreichbar sein. Für die Flutter-App:
+
+1. Das Client-Gerät und den Broker-PC in dasselbe erreichbare Netzwerk bringen.
    Bei einem Gast-WLAN kann eine Client-Isolation die Verbindung verhindern.
 2. In der App das **Wolkensymbol** und die MQTT-Einstellungen öffnen.
 3. Für Android die WLAN-IP des Broker-PCs, zum Beispiel `192.168.1.50`,
@@ -107,12 +117,11 @@ aktuellen App nicht konfigurierbar.
    beide leer.
 5. Einstellungen speichern und im App-Protokoll nach der Meldung suchen,
    dass die MQTT-Verbindung hergestellt wurde.
-6. Die App mit dem HC-06 verbinden. Die App fragt den Relaiszustand ab und
-   veröffentlicht bestätigte Statusmeldungen sowie gültige DHT11-Werte.
 
-Das HC-06 erlaubt normalerweise nur eine aktive Bluetooth-Verbindung. Vor
-einem Wechsel von der Linux-App zu Android gegebenenfalls die bestehende
-Verbindung in der Linux-App trennen.
+Die Client-App kann erst Pumpenbefehle über MQTT senden, wenn sie als reiner
+MQTT-Client mit dem Gateway-Befehlstopic umgesetzt wurde. Während des
+Dauerbetriebs darf keine Client-App zusätzlich Bluetooth mit dem HC-06
+verbinden.
 
 ## 4. MQTT Matrix verbinden
 

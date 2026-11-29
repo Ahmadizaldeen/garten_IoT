@@ -7,6 +7,7 @@ Eine Flutter-App zur manuellen Steuerung einer Wasserpumpe über ein Bluetooth-C
 - [README_Protokolle.md](README_Protokolle.md) – Bluetooth- und MQTT-Nachrichtenformate sowie deren Ablauf
 - [README_Hardware.md](README_Hardware.md) – Komponenten, Arduino-Pinbelegung, Verkabelung und Sicherheitshinweise
 - [README_MQTT.md](README_MQTT.md) – Mosquitto, Android- und Linux-App sowie MQTT-Matrix einrichten und prüfen
+- [README_Gateway.md](README_Gateway.md) – Linux-Gateway als `systemd`-Dienst installieren und betreiben
 
 ## Voraussetzungen
 
