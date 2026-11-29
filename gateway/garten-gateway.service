@@ -1,0 +1,21 @@
+[Unit]
+Description=Garten Arduino Bluetooth and MQTT gateway
+Wants=network-online.target bluetooth.service
+After=network-online.target bluetooth.service mosquitto.service
+Requires=mosquitto.service
+
+[Service]
+Type=simple
+User=garten-gateway
+SupplementaryGroups=bluetooth
+EnvironmentFile=/etc/garten-gateway.env
+ExecStart=/opt/garten-gateway/venv/bin/python /opt/garten-gateway/garten_gateway.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target

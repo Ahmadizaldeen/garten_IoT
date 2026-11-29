@@ -3,6 +3,8 @@
 *.log
 *.pyc
 *.swp
+/.env
+/gateway/.env
 .DS_Store
 .atom/
 .build/
@@ -48,3 +50,6 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 android/build/reports/problems/problems-report.html
+
+# Umgebungsdateien
+/gateway/.venv-host
