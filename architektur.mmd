@@ -1,0 +1,53 @@
+flowchart TB
+    subgraph System["Gartensteuerung"]
+        direction LR
+
+        subgraph Hardware["Hardware und Firmware"]
+            direction TB
+            Arduino["Arduino Uno<br/>Firmware: 006_v1.ino"]
+            DHT["DHT11<br/>Temperatur und Luftfeuchtigkeit"]
+            Taster["Taster<br/>D2"]
+            Relais["Relaismodul<br/>D7, aktiv-LOW"]
+            Pumpe["Pumpe<br/>externe Stromversorgung"]
+
+            DHT -->|D8| Arduino
+            Taster -->|D2| Arduino
+            Arduino -->|D7| Relais
+            Relais --> Pumpe
+        end
+
+        subgraph FlutterApp["Flutter-App"]
+            direction TB
+            Main["main.dart"]
+            App["GardenControlApp"]
+            Screen["RelayDashboardScreen"]
+            BTService["Bluetooth-Service<br/>Plattformadapter"]
+            Protocol["PumpProtocol<br/>pump_protocol.dart"]
+            Address["Geräteadresse<br/>device_address_store.dart"]
+            Publisher["MQTT-Publisher<br/>mqtt_publisher.dart"]
+
+            Main --> App --> Screen
+            Screen --> BTService
+            Screen --> Protocol
+            Screen --> Address
+            Screen --> Publisher
+        end
+    end
+
+    subgraph Interfaces["Schnittstellen"]
+        direction LR
+        Bluetooth["Bluetooth Classic SPP<br/>HC-06 · 9600 Baud"]
+        Broker["Mosquitto MQTT-Broker<br/>TCP 1883 · WebSocket 9001"]
+    end
+
+    subgraph Clients["Topics und Anzeige"]
+        direction LR
+        Topics["garten/pumpe/telemetry<br/>Temperatur und Luftfeuchtigkeit<br/><br/>garten/pumpe/status<br/>Relaiszustand"]
+        Matrix["MQTT Matrix.html<br/>Browser-Dashboard"]
+    end
+
+    Arduino -->|SoftwareSerial D10/D11| Bluetooth
+    BTService -->|Bluetooth-Verbindung| Bluetooth
+    Publisher -->|MQTT über TCP| Broker
+    Broker -->|Nachrichten| Topics
+    Topics -->|MQTT über WebSocket| Matrix
